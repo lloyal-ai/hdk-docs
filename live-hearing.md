@@ -1,7 +1,7 @@
 ---
 title: "Hearing"
-description: "How a live stream hears: the transcription service's live face and its speech detector, when a stretch of speech is read and when it is over, turn detection weighing a pause by what came before it, and the words a harness steers and corrects."
-lede: "What is being said, as it is said; what was said, once it is over; and a pause weighed by what came before it, so someone who stops to think is not cut off."
+description: "Live transcription that shows words as they are spoken, knows the difference between someone pausing to think and someone who has finished, and gets your names and terms right."
+lede: "Words on screen as they are spoken, a turn that ends when the person has finished rather than when they pause for breath, and your own names spelled right."
 ---
 
 <!--
@@ -19,11 +19,11 @@ Checked against source, 2026-12-20 (hdk 0616622: live 0.1.0, rig 8.2.0, binding 
   lloyal-ai   templates/research/src/app.ts         one transcription policy for dictation, video and live streams
 -->
 
-A stream hears each track a view sends with every listener the harness has: the transcriber first, and any listener of its own beside it. What the transcriber finds is a fact about that track, placed on it as a count of its samples: `hearing` while words are being said, `heard` once they are over.
+A stream transcribes the person as they speak. You get `hearing` while they are talking, updated as more comes in, so a caption can follow along, and `heard` once they have finished, with the final words. Both say where on the track they happened, so they line up with everything else on the stream. Anything else that should hear the person, a detector of sounds say, listens beside the transcriber.
 
-## The transcriber's live face {#live-transcription}
+## Live transcription {#live-transcription}
 
-A transcriber can listen live when its runtime has a detector of speech bound beside its model. On the sherpa runtime the detector is paired by itself, Silero's unless the block names another, so a block that names a model listens live with nothing more said:
+To listen live, a transcriber needs a detector that finds where speech starts and stops. On the sherpa runtime it comes with the model, Silero's by default, so naming the model is all it takes:
 
 ```yaml
 model:
@@ -34,43 +34,43 @@ model:
     #   id: silero-vad              # the default; or a local bundle with path:
 ```
 
-What a live transcriber offers is small, and decides nothing about when to read:
+The transcriber finds speech and transcribes what it is asked to; the stream decides when to ask. If you write a listener of your own, this is what it works with:
 
 | Member | Is |
 |---|---|
 | `sampleRate` | The rate it hears at, known before it listens, so the view sends its track at that rate |
-| `lead` | How late a start is said, in samples: speech is noticed a little after it begins and its start is placed before that |
+| `lead` | How far behind real time the transcriber notices that speech started, in samples |
 | `listen(bias?)` | Listen to one track for as long as the caller's scope lives |
 | `hear(samples)` | Take more of the track, and answer where speech started and stopped in what has now been heard |
-| `read(start, end)` | The words between two positions. Readings are made one at a time, in the order asked, on the same recogniser every other transcription uses |
-| `sound(start, end)` | The sound between two positions, a copy, as it is held: what a turn detector is handed |
+| `read(start, end)` | The words between two positions, one reading at a time, on the same model every other transcription uses |
+| `sound(start, end)` | A copy of the sound between two positions: what a turn detector is given to judge |
 
-## When to read, and when it is over {#reading}
+## When words appear, and when a turn ends {#reading}
 
-How often what is being said is read again, and how long a quiet ends it, are the listener's policy, counted in the track's own samples so nothing depends on a clock:
+While someone talks, what they have said so far is transcribed again every 0.4 s of speech, so the caption keeps up. Without a turn detector, 0.6 s of quiet means they have finished:
 
 | Policy | Value | Means |
 |---|---|---|
-| Read every | 0.4 s of speech | What is being said is read again, and a `hearing` says it, each time this much more speech has passed |
-| Over after | 0.6 s of quiet | Without a turn detector, the quiet that ends what was being said; speech that starts again within a shorter pause is part of it |
+| Read every | 0.4 s of speech | A fresh `hearing` with everything said so far |
+| Over after | 0.6 s of quiet | The quiet that ends what was being said, when no turn detector is bound; speech that resumes sooner carries on |
 
-What was said is read where speech stops, so it is known by the time the quiet has lasted and said the moment it has. Speech that goes on makes that reading nobody's, and the stretch is read again where it next stops. When a track ends, so does what was being said on it: it is read and said at once, since no quiet will follow.
+The final transcription starts the moment speech stops, so `heard` arrives as soon as the quiet has lasted, not after a further wait. If the person carries on talking instead, that transcription is thrown away and the longer stretch is transcribed at their next pause. When the person's track ends, whatever they were saying is finished at once.
 
-**A stretch with no words in it is not said at all.** Where `hearing` showed words that the reading at its stop no longer holds, no `heard` follows for it.
+A stretch that turns out to hold no words, a cough say, produces no `heard`.
 
 ## Turns {#turns}
 
-A pause does not say whether someone has finished or stopped to think. With a turn detector bound, a quiet is weighed by what came before it:
+A pause does not tell you whether someone has finished or is just thinking. A turn detector listens to how the turn sounded, its words and its intonation, and judges whether it is over:
 
 | Policy | Value | Means |
 |---|---|---|
-| Ended from | 0.7 | How likely a turn must be to have ended for it to be over at once |
-| Unended after | 2 s of quiet | The quiet that ends a turn the detector was not sure of |
-| Heard before | 0.5 s | How much of the track before the turn's first word the detector is handed with it |
+| Ended from | 0.7 | How sure the detector must be that the person has finished |
+| Unended after | 2 s of quiet | How long to wait for someone it thinks is still going |
+| Heard before | 0.5 s | How much sound before the first word the detector also hears |
 
-When speech stops, the detector is asked about the turn so far: everything said since it began, whatever pauses are in it, from a little before its first word to the quiet it has fallen into. A turn it is sure has ended is over at once. One it is not sure of stays open through the longer quiet, and speech that starts again inside it goes on with the same turn, which is asked about again, whole, when it stops. How patient that is with someone who speaks in several sentences is how sure the detector must be, not a second wait. `heard` carries the answer as `ended`, from 0 to 1, given where the turn last stopped. A detector that fails ends the stream with its reason, as a transcriber that fails does.
+Each time the person pauses, the detector hears the whole turn so far, pauses and all. If it is sure they have finished, the turn ends right away, so a reply can start without a dead second of silence. If it is not, the turn stays open for up to 2 s, and if they start speaking again it simply continues. Someone who speaks in several sentences, or stops to find a word, is not cut off. `heard` carries the detector's answer as `ended`, from 0 to 1. If the detector fails, the stream ends with the reason.
 
-The turn detection service answers one question:
+The turn detection service answers one question, and leaves what to do about it to the stream:
 
 | Member | Is |
 |---|---|
@@ -84,14 +84,14 @@ model:
     id: smart-turn-v3.2              # on onnxruntime-node; or a local bundle with path:
 ```
 
-## Steering and correcting the words {#steering}
+## Getting names right {#steering}
 
-A harness states once how what is transcribed for it is shaped, and the same policy reaches every transcription: a stream's tracks, a dictated question, a video's soundtrack.
+Speech recognition gets names wrong. Tell your app once which words matter and how to correct what it hears, and the same rules apply everywhere it transcribes: a call, a dictated question, a video's soundtrack.
 
 | Policy | Is |
 |---|---|
-| `bias()` | The words that matter, read when a transcription starts: `{ terms, strength }`, where `strength` is `hint` (the default) or `prefer`. It reads the app's own lexicon, so the words never cross the wire. Absent, the sound is transcribed unbiased |
-| `transcript(heard)` | The app's correction of what was heard, applied to `hearing` and `heard` alike before either is recorded or said. Absent, the transcriber's word is kept |
+| `bias()` | The words that matter, read when transcription starts: `{ terms, strength }`, with `strength` either `hint` (the default) or `prefer`. It reads your app's own word list on the host, so the list never has to come from the page |
+| `transcript(heard)` | Your correction of what was heard, applied to captions and final words alike before anyone sees them |
 
 ```ts label="TypeScript"
 const words = {
@@ -109,15 +109,15 @@ const live = yield* useLiveCommands({ wire, ...words, join });
 const video = yield* useVideoCommands({ wire, config: runner.config, ...words });
 ```
 
-A transcriber declares the bias it can honour, and a view is told which, so it can say what a dictionary will and will not affect:
+How much a word list helps depends on the model, and the page is told which kind it has, so it can set expectations:
 
-| Mechanism | Who honours it | What it cannot do |
+| How | Models | What it can't do |
 |---|---|---|
-| `decode` | A transducer on sherpa (Parakeet), and Cactus: a word list the decoder reweights while decoding | Produce a spelling the decoder cannot emit |
-| `prompt` | A decoder with a projector on llama.cpp (Qwen3-ASR): the words asked for in the system turn | Change the decoder's mind when the sound is against it |
-| `none` | A whisper on sherpa | Anything |
+| `decode`: the model leans towards your words as it decodes | Parakeet on sherpa, and Cactus | Produce a spelling it has never learned |
+| `prompt`: your words are suggested in its prompt | Qwen3-ASR on llama.cpp | Override what the sound clearly says |
+| `none`: word lists have no effect | Whisper on sherpa | Anything |
 
-A bias lifts a candidate the decoder is already weighing; it does not rescue a name the decoder cannot spell. **A dictionary's guarantee is the correction after transcription, never the bias.**
+A word list makes the model more likely to choose your spelling when it is already close. **To guarantee a spelling, correct it afterwards with `transcript`.**
 
 ## harness.yml {#harness-yml}
 

@@ -1,7 +1,7 @@
 ---
 title: "Speaking"
-description: "How a live stream speaks: the speech service and the voice it speaks in, an utterance sent piece by piece as it is made, hushing a voice that is talked over, what the view reports it has played, and reading a document aloud."
-lede: "Answer out loud as you go: each piece of sound sent the moment it is made, stopped the moment someone talks over it, and known to the sample how much of it was heard."
+description: "A voice that starts speaking before the whole sentence is made, stops the instant someone talks over it, can speak in any voice you give it, and reads documents aloud."
+lede: "Your app answers out loud as it goes: sound starts playing while the rest is still being made, stops the instant someone talks over it, and you know exactly how much was played."
 ---
 
 <!--
@@ -17,16 +17,16 @@ Checked against source, 2026-12-20 (hdk 0616622: live 0.1.0, rig 8.2.0, binding 
   lloyal-ai   templates/research/src/ui/moments/Settle.tsx   Listen beside Copy and Download
 -->
 
-A stream speaks through the harness's speech service. Every participant the harness speaks as has a track of its own, and an utterance is sent on it piece by piece, as the model makes it, so the person hears the first words while the rest is still being made.
+Your harness speaks through its speech model. Sound is sent to the view piece by piece as it is made, so the person hears the first words while the rest is still being generated. Each voice your harness speaks as gets its own track, so two can talk at once.
 
 ## The speech service {#speech}
 
 | Member | Is |
 |---|---|
-| `sampleRate` | The rate of every chunk it hands over, read from the loaded model |
-| `speak(text, voice?)` | Chunks of mono samples in the order they are made, closing with how many there were. Utterances are made one at a time, in the order they were asked for. A listener that leaves stops the engine at its next chunk, and its leaving ends only once the engine has let go |
+| `sampleRate` | The rate of the sound it makes, read from the model |
+| `speak(text, voice?)` | The sound for `text`, in chunks as it is made. Requests are spoken one at a time, in order. Stop listening and the engine stops making sound at its next chunk |
 
-The speech model the templates bind is a pocket model on sherpa-onnx. It has no voice of its own: it reads a recording and speaks as that recording sounds, on every utterance, so the voice is an input and changing it loads nothing. Its bundle carries one; a harness names its own in place of it, and a caller gives `speak` another for a single utterance.
+The templates use Pocket TTS on sherpa-onnx, which copies a voice from a short recording. It ships with one; give it a recording of your own and every reply speaks in that voice, or pass a different recording for a single line. Changing voices is instant, since nothing is reloaded.
 
 ```yaml
 model:
@@ -43,15 +43,15 @@ model:
 
 ## Speaking on a stream {#speak}
 
-`stream.speak(text, options)` speaks as a participant, on its track, after whatever it is already to say:
+`stream.speak(text, options)` says something on the stream, after anything that voice is already saying:
 
 | Option | Is |
 |---|---|
-| `participant` | Who says it: the harness's own voice, `agent`, unless it names another |
-| `voice` | A recording in the store to speak in, for this utterance alone |
-| `pauseAfterMs` | Silence left on the track after the words, part of the utterance's place on it, up to 60 s |
+| `participant` | Who says it: your harness's own voice, `agent`, unless you name another |
+| `voice` | A recording to speak this line in |
+| `pauseAfterMs` | A pause after the words, up to 60 s |
 
-It answers once all of the utterance has been sent, with what was said and where it sits on its track (`spoken`: `requestId`, `track`, `startSample`, `endSample`, `text`). Ending the operation before then stops the utterance. One participant's utterances come in the order they were asked for; two participants can talk at once, each on its own track.
+It returns once the words are sent, with where they sit on the track (`spoken`: `startSample`, `endSample`, `text`), so you can line them up with what the person said. Cancel it before then and the line stops.
 
 ```ts label="TypeScript"
 const said = yield* stream.speak("Here is what I found.", { pauseAfterMs: 300 });
@@ -60,11 +60,11 @@ const said = yield* stream.speak("Here is what I found.", { pauseAfterMs: 300 })
 
 ## Hush {#hush}
 
-`stream.hush(participant)` stops everything a participant was saying or was to say. Once nothing more of it will be sent, the view is told (`hushed`) to drop what of its track it has not sounded, and `hush` returns then. Nothing trails after. A participant that has never spoken has nothing to hush. The research template's call hushes its voice the moment the person is heard talking over it, from the first `hearing` rather than the `heard` that ends the turn. [Two-way audio](/two-way-audio#cut-in) shows what a harness then keeps of what was said.
+`stream.hush(participant)` stops a voice dead: whatever it was saying, and anything queued after it. The view drops the sound it had not played yet, so nothing trails on after the interruption. Call it the moment the person starts talking over the reply, from their first `hearing` rather than waiting for them to finish, and the voice gets out of the way the way a person would. [Two-way audio](/two-way-audio#cut-in) covers what to keep of an interrupted reply.
 
 ## What the view played {#played}
 
-The view plays each track it is sent and reports how far it has sounded it, as `played`, in that track's samples: as each piece ends, and when a track is hushed. So a reply the person talked over is known to the sample. Its reports on the stream add the detail of its own side:
+The view tells the harness how far it has actually played each voice, as `played`: after each piece of sound and when a voice is hushed. So when someone interrupts, you know to the sample how much of the reply they heard. It also reports the detail of its own playback:
 
 | Report | Says |
 |---|---|
@@ -73,20 +73,20 @@ The view plays each track it is sent and reports how far it has sounded it, as `
 | `idle` | Nothing more is queued to play |
 | `output` | The view's audio output opened or closed, with its rate and latencies |
 
-**One limit.** `played` arrives as each piece of sound ends, which is too late to ask a voice for its next utterance in time. A harness that needs the next words ready reckons when the current ones will end from when it asked for them and how long they are; [Two-way audio](/two-way-audio#timing) states the reckoning and what it cannot know.
+`played` arrives after each piece of sound, which is too late to queue the next words in time. To keep speech flowing, estimate when the current words will finish from their length, as [Two-way audio](/two-way-audio#timing) does.
 
 ## Reading aloud {#read-aloud}
 
-A stream of its own reads a document aloud. `useReadAloud` from `@lloyal-labs/ui` is the control's side of it, and `spokenOf` from `@lloyal-labs/ui/prose` turns markdown into what is read:
+Put a Listen button on any document. `useReadAloud` from `@lloyal-labs/ui` reads it on a stream of its own, and `spokenOf` from `@lloyal-labs/ui/prose` turns markdown into something pleasant to listen to:
 
 | `useReadAloud()` | Is |
 |---|---|
-| `enabled`, `available` | Whether the harness reads aloud here (undefined until it has answered), and whether it can be asked right now |
-| `read(id, passages)` | Read these passages, in order, each with the silence it asks for after it, as `id` |
+| `enabled`, `available` | Whether your app can read aloud here, and whether it can right now |
+| `read(id, passages)` | Start reading, under an id of your choosing |
 | `stop()` | Stop reading |
-| `reading`, `phase`, `error` | What is being read, by the id its caller gave; where it stands; one sentence for the person when it failed |
+| `reading`, `phase`, `error` | What is being read, by its id; where it is up to; and a sentence for the person if it failed |
 
-`spokenOf(markdown, { omitLink?, cues? })` follows the document's structure: a passage for each heading, paragraph and item, with the silence that sets it apart from the next, longer after a heading and longest where a section ends. Words are said without their markup. What has no reading, code, a table, a figure or an equation, is pointed to where it stands, in the view's own words (`cues`). A link the view shows as something other than words, a citation chip, say, is left out with `omitLink`.
+`spokenOf(markdown, { omitLink?, cues? })` reads a document the way a person would: headings, paragraphs and list items in order, with a pause between them, a longer one after a heading and the longest at the end of a section. Markup is never read out. Code, tables, figures and equations are mentioned rather than read, in your own words (`cues`), and links you show as something other than words, citation chips say, are skipped (`omitLink`).
 
 ```tsx label="TypeScript"
 const aloud = useReadAloud();
