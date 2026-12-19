@@ -110,7 +110,7 @@ yield* serveCommands(commands, [brief, live /* , … */], serveDefaults({ wire, 
 
 ## Tracks and facts {#tracks-and-facts}
 
-A stream carries tracks. A track is announced, with whose it is and its rate, before its first samples, and every frame and fact names its track. A position on a track is a count of its samples from the moment it started, so two tracks are placed beside each other by their start times and nothing depends on a second clock. The view's microphone is one track; every participant the harness speaks as has a track of its own, named for it, `agent` for its own voice unless it names another.
+A stream carries tracks. A track is announced, with whose it is and its rate, before its first samples, and every frame and every fact about a track names it; the view's reports about its own side name none. A position on a track is a count of its samples from the moment it started, so two tracks are placed beside each other by their start times and nothing depends on a second clock. The view's microphone is one track; every participant the harness speaks as has a track of its own, named for it, `agent` for its own voice unless it names another.
 
 The record is the stream's facts, in order:
 

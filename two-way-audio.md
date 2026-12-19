@@ -80,11 +80,11 @@ The conversation should hold what the person heard and nothing more, so a clause
 
 The view's `played` reports say exactly how far a track has sounded, but only as each piece ends, which is too late to ask for the next clause in time. So the reckoning is made from when each clause was asked for and how long it is, and `played` is the record of what was in fact heard.
 
-**What this guarantees, and where it stops.** While the voice makes sound faster than it plays, the conversation never holds a clause the person did not hear begin. Three limits come with it:
+**What this guarantees, and where it stops.** A clause is kept only once, by that reckoning, it is due to have begun sounding, so the conversation holds what the person was due to hear begin. The reckoning is the engine's estimate, and three limits come with it:
 
 - A clause that has begun is kept whole: the next turn's ending says the reply was cut, not where in its last clause.
 - The first sound is estimated, from how soon this voice starts: 0.2 to 0.6 s for the clauses cut here, measured. A voice slower than real time, on a machine that is throttled say, begins later than reckoned, so a clause can be kept before it sounds and the view told the agent is speaking before it is heard.
-- When the sound plays is the engine's reckoning, not the page's.
+- When the sound plays is the engine's reckoning, not the page's: sound held up between the engine and the speaker, by the stream's transport or the view's audio output, is not seen, so a clause can be kept that the person had not yet heard. `played` records what in fact sounded.
 
 ## Cutting in {#cut-in}
 
