@@ -76,6 +76,8 @@ From the run behind this page, the last one shows a guard and the budget at work
 | A call was refused | `pool:agentNudge` (a guard's `name`), `tool:authReject` (a protected tool) | Which rule refused it, and the message the model read |
 | A tool is slow, or seems hung | `tool:retry`, `tool:result` | A parked retry is waiting, not hung; `tool:result` has the duration |
 | The answer ignores the research | `spine:extend` | Whether the findings reached the spine the next step forked from |
+| A turn that should have joined the spine is missing from it | `spine:fastForward`, `spine:fastForwardRefused` | Whether the spine took the agent's branch and what the branch held, or the named reason it did not |
+| A speculative agent stops writing | `pool:agentWait`, `branch:fastForward` | Where it stopped at the end of a stretch, and whether that stretch was kept |
 | A bad plan or sub-question | `prompt:format` | The prompt the planner saw |
 | Retrieval admitted the wrong passages | `rerank:start`, `rerank:end`, `entailment:content:exploit` | The whole funnel: candidates, scores, what was admitted |
 
@@ -85,11 +87,11 @@ From the run behind this page, the last one shows a guard and the budget at work
 |---|---|
 | Scopes | `scope:open`, `scope:close` |
 | Prompts | `prompt:format` — the exact text the model saw |
-| Branches | `branch:create`, `branch:prefill`, `branch:prune` |
+| Branches | `branch:create`, `branch:prefill`, `branch:prune`, `branch:fastForward` |
 | The pool | `pool:open`, `pool:close`, `pool:tick`, `pool:pause`, `pool:resume`, `pool:windDown`, `pool:spawnRefused` |
-| Agents | `agent:spawn`, `agent:turn`, `agent:done`, `pool:agentNudge`, `pool:agentDrop`, `pool:agentDefer`, `pool:agentHeal` |
+| Agents | `agent:spawn`, `agent:turn`, `agent:done`, `pool:agentNudge`, `pool:agentDrop`, `pool:agentDefer`, `pool:agentHeal`, `pool:agentWait` |
 | Recovery | `pool:recoveryProduce`, `pool:recoveryReturn`, `pool:recoveryFailed`, `pool:settleFailed` |
-| The spine | `spine:extend`, `spine:refused` |
+| The spine | `spine:extend`, `spine:refused`, `spine:fastForward`, `spine:fastForwardRefused` |
 | Tools | `tool:dispatch`, `tool:result`, `tool:error`, `tool:retry`, `tool:settle_order`, `tool:authReject` |
 | Retrieval | `rerank:start`, `rerank:end`, `entailment:search`, `entailment:search:reordered`, `entailment:delegate`, `entailment:delegate:echo`, `entailment:content:exploit` |
 

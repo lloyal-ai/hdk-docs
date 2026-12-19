@@ -6,8 +6,11 @@ lede: "Decide which agents exist and how their work relates. The pool runs them 
 
 <!--
 Checked against source, 2026-09-30:
-  lloyal-sdk  packages/agents/src/orchestrators.ts  SpawnSpec (content, systemPrompt, seed, parent, key), PoolContext (spawn, waitFor,
-                                                    extendSpine, canFit), parallel (+afterDone), chain (ChainStep), fanout, dag (DAGNode)
+  lloyal-sdk  packages/agents/src/orchestrators.ts  SpawnSpec (content, systemPrompt, seed, parent, key, speculative), PoolContext (spawn, waitFor,
+                                                    extendSpine, fastForwardSpine, keep, canFit), parallel (+afterDone), chain (ChainStep), fanout, dag (DAGNode)
+  lloyal-sdk  packages/agents/src/orchestrators.ts  PoolContext.prune, checked 2026-12-19 (lloyal-agents 8.2.0)
+  lloyal-sdk  packages/agents/src/orchestrators.ts  SpawnSpec (after, assignedAbility, ending, enableThinking), PoolContext.stage,
+                                                    checked 2026-12-20 (lloyal-agents 8.3.0)
   lloyal-sdk  packages/agents/src/create-agent-pool.ts  agentPool options (capacity, maxTurns, pruneOnReturn, parent, session, …)
   lloyal-sdk  packages/agents/src/types.ts          AgentPoolResult (outcomes, byKey, agents, failure, totals), SpawnOutcome
   lloyal-sdk  packages/agents/src/use-agent.ts      useAgent (held open), agent (scoped)
@@ -72,7 +75,7 @@ The spine, and every agent forked from it, belong to the `withSpine` callback: w
 | `fanout(landscape, domains)` | One `ChainStep`, then `SpawnSpec[]` | The landscape first (extending the spine), then every domain in parallel from there. Domains do not see each other. |
 | `dag(nodes)` | `{ id, task, dependsOn?, userContent? }[]` | Each node when its dependencies have finished and extended the spine; independent nodes in parallel. |
 
-A `SpawnSpec` is `{ content, systemPrompt, seed?, parent?, key? }`: the task, the agent's system prompt, a sampler seed for diversity, a branch to fork from other than the spine, and a label to read the result back by.
+A `SpawnSpec` is `{ content, systemPrompt, seed?, parent?, key?, speculative?, ending?, enableThinking? }`: the task, the agent's system prompt, a sampler seed for diversity, a branch to fork from other than the spine, and a label to read the result back by. With `speculative: true` the agent works on a fork of its own branch, which the orchestrator keeps a stretch at a time ([Keep work in place](/agent-policy-and-context-pressure#fast-forward-in-a-pool)). `ending` is the text the parent's last turn ends with, written ahead of the separator that closes it: an orchestrator that kept a turn it cut short closes it this way, so the conversation does not show it as finished. `enableThinking` says whether this agent reasons before it answers; left out, it does as the pool does, so one pool can hold agents that answer at once beside agents that reason. `after` and `assignedAbility` label a spawn for the trace and the dev pane, and enforce nothing.
 
 ```ts label="A dag"
 orchestrate: dag([
@@ -103,7 +106,26 @@ const untilSettled = (questions: string[]): Orchestrator => function* (ctx) {
 | `spawn(spec)` | Requests an agent. It is seated when there is room — context, a free sequence, `capacity` — which may be several ticks later. Throws `SpawnRefused` when it can never be seated. |
 | `waitFor(agent)` | Waits until it has finished, and returns the final agent |
 | `extendSpine(user, assistant)` | Writes a turn onto the spine, so agents started after it inherit it. Throws `ExtensionRefused` when the turn can never fit; the trace records `spine:refused`. `chain` and `fanout` keep that report off the spine and go on; in a `dag` the refusal reaches the node's dependents. |
+| `fastForwardSpine(agent)` | Keeps an agent's branch as the spine. The agent is over, and agents started afterwards fork from everything it wrote, with nothing decoded again. Returns how far the spine moved. Throws `FastForwardRefused`, with nothing changed, when the branch has been pruned (`pruned`), the agent is being recovered (`recovering`), other work still forks from the branch (`retained`), or the spine has moved since the agent forked (`spine_moved`). An agent whose branch holds nothing past where it forked, a speculative agent never kept, has nothing to give: the spine is left as it was, the agent is pruned, and the call returns 0. |
+| `keep(agent)` | Keeps what an agent spawned with `speculative: true` has written since it was last kept, and lets it write on. See [Keep work in place](/agent-policy-and-context-pressure#fast-forward-in-a-pool). |
+| `prune(agent)` | Lets an agent's work go: the agent is over and nothing it wrote is kept. One still running ends where it stands, and a tool call it was waiting on is halted. Its branch, a speculative agent's fork first, is pruned at once, or once the work that forks from it has gone, and the cells it gives back are reported. One the pool is recovering writes its report first, and is pruned as its recovery ends. Never refused. See [Keep work in place](/agent-policy-and-context-pressure#fast-forward-in-a-pool). |
 | `canFit(tokens)` | Whether another agent of that size would fit under the current pressure |
+| `stage(attachments)` | Makes more assets available to the run while it runs, as the pool's `attachments` option does from the start: every tool call dispatched from then on reads them in `ToolContext.attachments`. Roots only: nothing is in any agent's context until a branch admits it, and a root already available is not added again. |
+
+To watch what an orchestrator does with the pool, wrap its context and override only what you observe. Everything else passes through, a member added to `PoolContext` later included:
+
+```ts label="TypeScript"
+const finished: string[] = [];
+const watched = (ctx: PoolContext): PoolContext => ({
+  ...ctx,
+  *waitFor(agent) {
+    const final = yield* ctx.waitFor(agent);
+    finished.push(final.result ?? "");
+    return final;
+  },
+});
+const orchestrate: Orchestrator = (ctx) => untilSettled(questions)(watched(ctx));
+```
 
 ## Read the results {#results}
 
