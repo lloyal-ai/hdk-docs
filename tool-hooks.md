@@ -7,7 +7,7 @@ lede: "Five moments in every tool call, and one rule for who decides at each: th
 <!--
 Checked against source, 2026-09-30:
   lloyal-sdk  packages/agents/src/Tool.ts    ToolLifecycleHooks (five positions), ToolGuard, GuardInput, Completion,
-                                             ExecuteDecision, AdmitDecision, FollowUp, ReturnDecision
+                                             ExecuteDecision, AdmitDecision, AfterAdmitDecision, ReturnDecision
   lloyal-sdk  packages/agents/src/hooks.ts   makeFrame (auth_reject first, defaults last), decide* walk order,
                                              guardOverrides never apply to the frame, onReturn reject bound
   lloyal-sdk  packages/agents/src/create-agent-pool.ts   agentPool({ hooks, guards })
@@ -26,7 +26,7 @@ A tool call passes through five moments on its way from the model's output to th
 | `beforeDispatch` | May this call run? | The model emitted a call, before the policy routes it | A list of **guards**; one whose `reject` returns `true` refuses the call with its message | It runs |
 | `afterExecute` | Was that an attempt? | The tool returned or threw | `attempt` · `retry { afterMs }` · `fail { message? }` | A `ToolRetryError` is retried once, then fails; anything else is an attempt |
 | `beforeAdmit` | The result does not fit and nothing can free room — shrink it or stop the agent? | Only at a genuine stall | `nudge { message }` · `drop` | `drop` |
-| `afterAdmit` | Anything to say next? | The result is on the agent's ledger | `followUp { message }` · `none` | `none` |
+| `afterAdmit` | Anything to say next, or is the turn over? | The result is on the agent's ledger | `followUp { message }` · `none` · `end { result }`: the turn ends there, nothing is written after the result, and `result` is what the agent's result becomes | `none` |
 | `onReturn` | May the turn end, and what does the result become? | The agent called its terminal tool | `accept { result }` · `reject { message }` | Accept the captured result |
 
 ## Who decides, in what order {#who-decides}

@@ -10,6 +10,10 @@ Checked against source and a real scaffold, 2026-09-30:
                                             script steps (send | on | until); rig sends quit after the last step; 30s watchdog
   lloyal      templates/basic/test/invariants/  harness.ts (the app's binding), durability.scenario.test.ts, the others
   The example below was added to a 1.13.0 basic scaffold and run: ✔ in 24 ms.
+Checked against source, 2026-12-19 (sdk 5.3.0, rig 8.2.0):
+  lloyal-sdk  packages/rig/src/testing.ts   utterances may be written inWords; nextTurn says what a branch writes next
+  lloyal-sdk  packages/sdk/src/testing.ts   MockSessionContext carries a ScriptedTurn on each branch (script, written,
+                                            prefilled, inherited): scriptedTurn, beginScriptedTurn
 -->
 
 Every scaffold ships behaviour tests in `test/invariants/`, and `npm test` runs them in about a second. They drive your **real** harness — the command loop, the agents, the prompts, what is written to disk — and only the model is scripted. Nothing is downloaded and nothing touches the network.
@@ -57,7 +61,7 @@ test("a question is answered with the article the settling agent wrote", async (
 
 Two lists drive it:
 
-- **`utterances`** — what the model says. Each agent that samples for the first time takes the next one, in a deterministic order.
+- **`utterances`** — what the model says. A branch with nothing scripted on it takes the next one when it first samples, in a deterministic order; [a script follows its branch](#scripts-follow-branches) from there.
 - **`script`** — what the reader does, walked by the events on the wire. When the last step resolves, the rig sends `quit` and hands back everything that happened.
 
 `./harness.js` is the scaffold's own binding of rig's `runHarness` to its `Command` and `WorkflowEvent` types; you rarely change it.
@@ -71,6 +75,28 @@ Two lists drive it:
 | `{ kind: "tool", tool: { name, args }, then }` | Calls a tool; after the real result is placed in its context, its next turn is `then` |
 
 Any utterance can carry `stallTokens: n` — filler before the answer, so a scenario can act **during** a live run (press Stop, open another article) without timers. `then` may be a function, asked when that turn begins, so a scenario can decide from what the wire has said.
+
+An utterance with `inWords: true` is written a word at a time, each word with the whitespace before it, instead of in one token, and a partial parse of it reads the words written so far. Use it wherever the harness reads a turn as it is written: a policy that ends a speculative agent's stretch at a clause, or a view that shows a reply as it arrives.
+
+### A script follows its branch {#scripts-follow-branches}
+
+A turn is written on a branch, and goes where the branch's contents go, as a model's text does:
+
+- **A fork goes on with its parent's turn** when the parent holds it as its own. A branch that has only inherited a turn hands none on.
+- **A branch given its own prompt** before it samples takes the next utterance.
+- **A branch given its call's result** takes up the call's `then`.
+- **A sample that was not written comes back the same.** The token a speculative agent's stretch ended on is written after the keep, as a model would write it again.
+
+So a scenario can drive a speculative agent across its stretches, as a call's turns are driven: write its turn `inWords`, end a stretch where a clause does, and keep each one. One history the scripted model cannot tell apart: the fork a keep makes, given its call's result, and another agent forked from that branch and given its own prompt both take up the call's `then`. A scenario of that shape scripts the other agent's turn as that `then`.
+
+A harness that scripts its own model, without `runHarness`, reads the same thing from the mock. `MockSessionContext` carries a `ScriptedTurn` on each branch, read with `scriptedTurn(handle)` and begun with `beginScriptedTurn(handle, script)`:
+
+| Field | What it says |
+|---|---|
+| `script` | What the test scripts for the turn; the mock never reads it |
+| `written` | How many of its tokens have been committed |
+| `prefilled` | Whether anything else has been prefilled onto the branch since the turn last wrote |
+| `inherited` | Whether the branch has the turn from the branch it was forked from, and has not written to it yet |
 
 ## Script the reader {#script}
 

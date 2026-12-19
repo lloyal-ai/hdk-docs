@@ -135,6 +135,7 @@ The decisions a policy makes, and when the pool asks:
 | `onProduced(agent, parsed, pressure, config)` | The model stopped, after the gates admitted any call | Dispatch the call, return the result, nudge, or go idle |
 | `shouldExplore(agent, pressure)` | Before a tool that admits content runs | Score results against the agent's own query (explore), or against the original question too (exploit) |
 | `shouldExit(agent, pressure)` | Before the agent produces another token | Stop it now; its branch stays for recovery |
+| `shouldWait(agent, text)` | A speculative agent has sampled its next token, `text` | Leave that token unwritten and wait until the orchestrator keeps the work so far. See [Keep work in place](/agent-policy-and-context-pressure#fast-forward-in-a-pool) |
 | `onRecovery(agent, pressure, budget?)` | An agent was stopped without a result | `extract` with a prompt, or `skip` |
 | `recoveryShape`, `recoveryBudget`, `pressureThresholds` | Once, when the pool starts | The shape and cap of recovery; the soft and hard limits |
 | `hooks`, `guardOverrides` | At every moment of a tool call | See [Tool hooks and guards](/tool-hooks) |

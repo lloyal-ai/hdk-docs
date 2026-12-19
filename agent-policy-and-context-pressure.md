@@ -627,6 +627,68 @@ A fast-forward is refused, with nothing changed, unless all of these hold:
 
 No native work may be in flight on either branch: await the child's work before keeping it, as before `prune`.
 
+### In a pool {#fast-forward-in-a-pool}
+
+A pool's loop is the only writer of its branches, and a decode runs on a worker thread while your orchestrator's code keeps running. So an orchestrator never calls `fastForward` on a pool's branches itself. It asks the pool, and the loop carries the request out between decodes, where nothing is in flight.
+
+Every Agent is already work on a fork of the spine. A drop, a cancel, a recovery, and a return through the terminal tool where the pool prunes on return discard that fork themselves. Otherwise the fork is left to the orchestrator: `fastForwardSpine` keeps it, and `prune` lets it go.
+
+```ts label="TypeScript"
+const turn = yield* ctx.waitFor(yield* ctx.spawn({ content: question, systemPrompt: "" }));
+yield* ctx.fastForwardSpine(turn);   // the spine now ends with this turn, exactly as it was written
+const next = yield* ctx.spawn({ content: followUp, systemPrompt: "" });   // forks from it
+```
+
+A pool opened with `pruneOnReturn: true`, as the scaffolds open theirs, prunes an Agent's branch as it returns through the terminal tool, and `fastForwardSpine` is then refused as `pruned`. So a turn to be kept either ends without the terminal tool, as a conversation's turns do, or runs in a pool that leaves its returns to the orchestrator: `pruneOnReturn: false`, the framework's default.
+
+The spine takes everything the Agent's branch holds: its prompt, its turns, its tool calls and their results. Nothing is decoded again and the branch's sequence comes back. An Agent that is still running ends where it stands: its turn so far is its result, and a tool call it was waiting on is halted. One branch can be kept for each place the spine has stood, so of several Agents forked from the same spine, the first one kept moves the spine and the rest can no longer be.
+
+`prune` is the other fate: the Agent is over and nothing it wrote is kept. One still running ends where it stands, as it does under `fastForwardSpine`. Its branch is pruned at once, or once the work that forks from it has gone, and the cells it gives back are reported as the pool reports any reclamation. An Agent the pool is recovering writes its report first, and is pruned as its recovery ends. `prune` is never refused: an Agent whose branch is gone, or owed a prune already, needs nothing more.
+
+```ts label="TypeScript"
+const draft = yield* ctx.waitFor(yield* ctx.spawn({ content: question, systemPrompt: "" }));
+if (!acceptable(draft.result)) yield* ctx.prune(draft);   // its sequence comes back; the spine never saw it
+```
+
+A **speculative Agent** keeps its work a stretch at a time. Spawn it with `speculative: true` and it works on a fork of its own branch. Everything the pool writes for it lands on that fork, in the same batched calls as every other Agent's writes, and its branch takes the work only when the orchestrator calls `keep`:
+
+| Step | What happens |
+| --- | --- |
+| The Agent writes | Tokens, tool calls and results land on its fork. Its branch does not move. |
+| A stretch ends | The policy's `shouldWait(agent, text)` is asked about each token the Agent samples. When it answers true, that token is left unwritten and the Agent is not stepped again. |
+| `ctx.keep(agent)` | The Agent's branch takes the fork, a new fork is made at once, and the Agent goes on from the token it had stopped before. |
+| The work is not wanted | Call `ctx.prune(agent)`: the Agent is over, and its branch and fork are pruned. Left alone, the stretch stays on the fork until `fastForwardSpine` discards it with the fork. |
+
+```ts label="TypeScript"
+class BySentence extends DefaultAgentPolicy {
+  // A stretch ends when the turn so far closes a sentence and the next token starts another.
+  shouldWait(agent: Agent, text: string): boolean {
+    return /[.!?]$/.test(agent.rawOutput) && text.startsWith(" ");
+  }
+}
+```
+
+So the Agent's branch never holds more than was accepted, and `fastForwardSpine` on a speculative Agent puts exactly that on the spine: the stretch it was still working on is discarded with its fork. One never kept has nothing on its branch to give, so the spine is left as it was and the Agent is pruned. Where a stretch ends is the harness's to say: a sentence about to be spoken, a step awaiting approval, an edit awaiting review. A policy with no `shouldWait` never waits, and the orchestrator keeps whatever the Agent has written whenever it chooses.
+
+What it costs, and what a pool does about it:
+
+-   **Two sequences for as long as the Agent lives**, its branch and its fork. A speculative spawn is seated only when two are vacant, and a keep leaves the count at two.
+-   **A wait costs nothing.** A waiting Agent is not in the decode set, and the pool rests until something wakes it. It is still active: it can be cancelled, pruned, dropped at the hard line, or reaped by a wrap-up.
+-   **A wait is not progress.** Work that can only move if the waiting Agent moves is not carried on its account; the stall-break decides it.
+-   **Nobody waits once the orchestrator is done.** With nobody left to keep its work, a speculative Agent writes on to its own end.
+-   **A speculative Agent is not healed.** If a prefill poisons its fork, the Agent fails and both branches are freed.
+
+`keep` and `fastForwardSpine` are refused, with nothing changed, by name:
+
+| `FastForwardRefused.reason` | Means |
+| --- | --- |
+| `pruned` | The branch is gone, or a prune has been asked for: a return where the pool prunes on return, a drop, a failure, a cancel, the orchestrator's own `prune`, or a branch already kept |
+| `recovering` | The Agent was dropped and is writing its recovery report |
+| `retained` | Other work still forks from the branch or, for a speculative Agent, its fork: a live child, or a spawn waiting for a seat |
+| `spine_moved` | The spine has decoded since the Agent forked from it |
+
+`spine_moved` applies to `fastForwardSpine` alone, and so does `retained` for what forks from the Agent's branch: a `keep` takes the fork into the branch, so only what forks from the fork holds it. The trace records what the spine took as `spine:fastForward`, with the Agent's prompt and every delta its branch held, so a spine that was fast-forwarded can be rebuilt from its trace like one that was extended.
+
 ### Fast-forward and pressure {#fast-forward-and-pressure}
 
 A fast-forward changes no pressure fact: `cellsUsed`, `remaining` and `headroom` are the same before and after it. What it changes is what a failure near the limit costs. A prefill that overflows the context fails on the fork, and pruning the fork returns its cells; the parent, and every sibling, keeps working.

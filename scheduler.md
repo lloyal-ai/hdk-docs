@@ -53,7 +53,7 @@ The pool is a loop, and one turn of the loop is a **tick**. Every tick has the s
 
 [![The tick loop: observe, schedule, apply the schedule, execute, apply what came back; fan-out tool children run on their own fibers and hand their completions to the next observe.](/assets/scheduler-tick.svg)](/assets/scheduler-tick.svg)
 
-1. **Observe.** The prune pass reclaims every branch whose work ended last tick, returning its cells. Completed tool calls are taken in. Then the pool samples the cache once: cells in use, cells remaining. That one sample is the only pressure reading this tick will use.
+1. **Observe.** The prune pass reclaims every branch whose work ended last tick, returning its cells. Work an orchestrator asked to be kept is fast-forwarded into place, and completed tool calls are taken in. Then the pool samples the cache once: cells in use, cells remaining. That one sample is the only pressure reading this tick will use.
 2. **Schedule.** `schedule(state)` runs: a pure function over one value, `TickState`, returning one value, `Schedule`. It reads no store, calls no model, sends no event.
 3. **Apply the schedule.** Drops are enacted and their recoveries booked; finished reports are parsed and announced; stall outcomes are announced. If the schedule says the pool is done, the loop ends here.
 4. **Execute.** The executor runs the schedule's phases in one fixed order: halt cancelled tool calls, prefill the admitted items, dispatch tool calls, fork and activate admitted spawns, then sample one token from every Agent in the decode set and commit all of those tokens in one batched decode.
@@ -62,7 +62,7 @@ The pool is a loop, and one turn of the loop is a **tick**. Every tick has the s
 ::: callout What the schedule reads and returns
 **`TickState`** is everything `schedule()` may read: the tick number, the run clock and the wall clock, the one pressure sample, the Agent roster, the pending record, the signals (paused, wind-down, user cancels, orchestrator done), which Agents have a tool call in flight, and how many sequences are vacant. It is built once per tick and never changes while it is read.
 
-**`Schedule`** is everything this tick does, as fields: `hold`, `halts`, `drops`, `finishes`, `spawns`, `refusedSpawns`, `extends`, `prefills`, `stall`, `abandoned`, `dispatch`, `decode`, the post-admission `pressure`, `alive`, what is `remaining` for next tick, and `close`. The executor runs them in a fixed order; nothing in the schedule is advice.
+**`Schedule`** is everything this tick does, as fields: `hold`, `halts`, `drops`, `finishes`, `spawns`, `refusedSpawns`, `extends`, `prefills`, `stall`, `abandoned`, `dispatch`, `decode`, `waits`, the post-admission `pressure`, `alive`, what is `remaining` for next tick, and `close`. The executor runs them in a fixed order; nothing in the schedule is advice.
 
 The **pending record** is what the loop carries between ticks: items waiting to enter the cache, parked retries, dispatch requests, spawn requests and spine extensions. It is the only queued work that crosses from one tick to the next; the Agents themselves, their branches, their histories and the clocks persist as the roster the next `TickState` is built from.
 :::
@@ -102,7 +102,7 @@ Three words and one latch say where an Agent is, and the scheduler reads nothing
 - **disposed**: the branch is gone.
 - **extracting**, the latch: a one-way flag beside the status that says this Agent is writing its recovery report. We meet it in section 8.
 
-Participation in the next tick is these rules and no others. An active Agent samples. An awaiting Agent returns only through admission. A dropped Agent's working turn is over; it samples again only for its recovery report, under the extracting latch. A recovering Agent is finished, never dropped. An Agent that became active during execute, from an admitted item or a spawn, samples from the next tick, after the scheduler has had its say on it.
+Participation in the next tick is these rules and no others. An active Agent samples, unless it is a speculative Agent waiting for its work to be kept (section 10). An awaiting Agent returns only through admission. A dropped Agent's working turn is over; it samples again only for its recovery report, under the extracting latch. A recovering Agent is finished, never dropped. An Agent that became active during execute, from an admitted item or a spawn, samples from the next tick, after the scheduler has had its say on it.
 
 ## 4. The first tool call {#a-tool-call}
 
@@ -117,7 +117,7 @@ A **permit** is a counting gate on fan-out children: at most `maxConcurrentTools
 :::
 
 ::: owns
-A fan-out child is `spawn`ed under the pool's scope, so it can never outlive the pool, and its cleanup is written once with `ensure`: release the permit, clear the in-flight mark. The permit itself is an `action`: a child queued for one suspends until a release resolves it, and a halt while queued runs the action's cleanup and leaves the queue. Nothing here is a Promise the loop forgot. Frontside's [Spawn](https://frontside.com/effection/guides/v4/spawn/) and [Actions](https://frontside.com/effection/guides/v4/actions/) guides cover the two primitives; [Structured concurrency](/structured-concurrency#marking-a-native-tool-as-off-loop) says why a tool that touches the model may never be fan-out, and [Tools](/tools) is where `fanout` is declared.
+A fan-out child is `spawn`ed under the pool's scope, so it can never outlive the pool, and its cleanup is written once with `ensure`: release the permit. The in-flight mark is the loop's own: the loop sets it when it dispatches the call and clears it where it learns the call is over, when it takes the completion in or when it halts the child. The permit itself is an `action`: a child queued for one suspends until a release resolves it, and a halt while queued runs the action's cleanup and leaves the queue. Nothing here is a Promise the loop forgot. Frontside's [Spawn](https://frontside.com/effection/guides/v4/spawn/) and [Actions](https://frontside.com/effection/guides/v4/actions/) guides cover the two primitives; [Structured concurrency](/structured-concurrency#marking-a-native-tool-as-off-loop) says why a tool that touches the model may never be fan-out, and [Tools](/tools) is where `fanout` is declared.
 :::
 
 Web search is a fan-out tool. The call goes to a child, the Agent waits, the other two keep sampling. Four seconds later the child completes and the loop's next observe takes the completion in. The **frame** interprets it: a returned value becomes a **pending item**, the result tokenized on the token rail or measured on the embedding rail, each item knowing its cost in cells; a transient failure becomes a **parked retry** with a wall-clock time it comes due; a hard failure is settled in the tool's place. The runner records; it does not interpret.
@@ -214,6 +214,8 @@ The brief's remaining machinery, each piece defined once, in the order the loop 
 - **Wind-down.** A signal from the harness, a Stop or a wrap-up, that forces cohort recovery and drops every working Agent with `wind_down`.
 - **Cancel.** A per-Agent signal. A cancel is decided always, even while paused; it halts the Agent's in-flight tool child and ends the span with no recovery.
 - **Pause.** A hold, not a halt: a paused tick decides only cancels and carries everything else where it is. The run clock excludes paused spans, so time budgets are not charged for a hold.
+- **Fast-forwards.** An orchestrator's `fastForwardSpine` and `keep` ask that work on a fork be kept. They spend no cells and take no seat, so the schedule has nothing to admit: the loop carries each out at the next observe, in the order they were asked, with no decode in flight. The tick's pressure sample is taken afterwards, so the schedule reads the outcome as a fact. A pause carries them like everything else.
+- **Speculative Agents.** An Agent spawned `speculative` takes two sequences, its branch and a fork of it, and everything the pool writes for it lands on the fork, in the same prefill and the same commit as its siblings' writes. When its policy's `shouldWait` says a stretch has ended, the sampled token is left unwritten and the Agent is left out of the decode set until its orchestrator keeps the stretch. It stays active, so every verdict still reaches it; a wait is not `progress`; and nobody waits once the orchestrator is done. [Adaptive compute](/agent-policy-and-context-pressure#fast-forward-in-a-pool) has the whole of it.
 
 ::: owns
 Wind-down, cancel and pause reach the loop as Effection signals subscribed once, before the loop starts, and read as values on the next tick: the loop never blocks on them. A cancel's halt of a tool child is `task.halt()`, which unwinds the child through its `ensure`s. Frontside's [Events](https://frontside.com/effection/guides/v4/events/) and [Collections](https://frontside.com/effection/guides/v4/collections/) guides cover signals and the streams they feed; [Thinking in Lloyal](/thinking-in-lloyal#exit-cleanly) is the pattern of exiting through the owner.
@@ -291,7 +293,7 @@ The shapes above say how a run ends; what it leaves behind is the harness's deci
 
 The pool is an Effection resource, and every fiber above is inside it. That is what makes the loop safe to reason about.
 
-- **The tick loop is one spawned task** under the pool's scope, and it is the only fiber that writes to the cache. Fan-out children are spawned under the same scope with an `ensure` that releases their permit and clears their in-flight mark, whatever way they end.
+- **The tick loop is one spawned task** under the pool's scope, and it is the only fiber that writes to the cache. Fan-out children are spawned under the same scope with an `ensure` that releases their permit, whatever way they end. Which Agents have a call in flight is the loop's own record, cleared when it takes a completion in or halts a child.
 - **A cancel is a halt.** Cancelling an Agent with a tool in flight halts that child. The halt unwinds through `ensure`, not `catch`, so a halted child pushes no completion and the loop never sees a ghost result.
 - **Nothing outlives the pool.** When the orchestrator errors or the harness stops, the scope ends: the loop, every child, every branch. When the orchestrator merely finishes, the pool closes only once every Agent is final and nothing is waiting, as the close rule in section 10 says. The pool's own `ensure` releases unadmitted spawns and prunes every Agent. There is no teardown code to forget because nothing lives outside the scope.
 - **An Agent is not a Task.** It is a branch owned by the pool; the pool is the Task. Stopping an Agent is a drop with a recovery; stopping the pool is a halt of the scope. [Structured concurrency](/structured-concurrency#treating-an-agent-as-a-task) explains why that distinction holds and what goes wrong when it is ignored.
@@ -312,6 +314,8 @@ Everything above, as the rules the suite locks:
 - Every stalled item is decided in the tick the stall is detected.
 - Fan-out completions are interpreted on the loop fiber, never on the child.
 - The cache has one writer: the loop fiber.
+- A fast-forward runs with no decode in flight, and never during a hold.
+- A speculative Agent's branch is written only by fast-forward, and a step is one commit whichever branch each token lands on.
 - The pool closes only when every Agent is final and nothing is waiting or in flight.
 
 ## 14. Read it in a trace {#read-it-in-a-trace}
@@ -365,6 +369,10 @@ The trace names the phases, and because the decision was a value, the trace is e
 | lineage | an Agent's history up to its last completed transaction, priced and replayed onto a fresh fork |
 | heal | a replacement spawn wearing a lineage, forged once after a poisoning media prefill |
 | hold | a paused tick: cancels decided, nothing else moves, the run clock stopped |
+| fast-forward | a parent branch takes a fork's state and keeps its own handle; the fork is gone and no cells move |
+| speculative Agent | an Agent that works on a fork of its own branch, which takes the work only when the orchestrator keeps it |
+| keep | fast-forwarding a speculative Agent's branch to its fork, or the spine to an Agent's branch |
+| wait | a speculative Agent at the end of a stretch, not stepped until that stretch is kept |
 | the four transitions | kept what it wrote; writing up; could not finish; delayed, not stuck |
 
 ## Related {#related}
