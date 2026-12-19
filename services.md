@@ -172,5 +172,7 @@ The bound set is put in reach as one context, `Services`, and the registry seeds
 ## Related {#related}
 
 - [Models](/models) — choose, swap and verify the model behind each block.
+- [Runtimes](/runtimes): which engine runs a service, and which engines ship.
+- [Live](/live): the speech, transcription and turn detection a live stream carries.
 - [Retrieval](/retrieval) — what the reranker is for.
 - [Adding a service kind](/service-kinds) — for contributors: how a new kind is added.
