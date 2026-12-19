@@ -639,6 +639,8 @@ yield* ctx.fastForwardSpine(turn);   // the spine now ends with this turn, exact
 const next = yield* ctx.spawn({ content: followUp, systemPrompt: "" });   // forks from it
 ```
 
+A pool opened with `pruneOnReturn: true`, as the scaffolds open theirs, prunes an Agent's branch as it returns through the terminal tool, and `fastForwardSpine` is then refused as `pruned`. So a turn to be kept either ends without the terminal tool, as a conversation's turns do, or runs in a pool that leaves its returns to the orchestrator: `pruneOnReturn: false`, the framework's default.
+
 The spine takes everything the Agent's branch holds: its prompt, its turns, its tool calls and their results. Nothing is decoded again and the branch's sequence comes back. An Agent that is still running ends where it stands: its turn so far is its result, and a tool call it was waiting on is halted. One branch can be kept for each place the spine has stood, so of several Agents forked from the same spine, the first one kept moves the spine and the rest can no longer be.
 
 `prune` is the other fate: the Agent is over and nothing it wrote is kept. One still running ends where it stands, as it does under `fastForwardSpine`. Its branch is pruned at once, or once the work that forks from it has gone, and the cells it gives back are reported as the pool reports any reclamation. An Agent the pool is recovering writes its report first, and is pruned as its recovery ends. `prune` is never refused: an Agent whose branch is gone, or owed a prune already, needs nothing more.
