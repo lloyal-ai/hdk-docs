@@ -1,7 +1,7 @@
 ---
 title: "Live"
-description: "Live streams: a view opens one, sends a microphone on it, and the harness hears what is said while it is said and speaks back as it goes, on a channel of its own beside the harness's commands. Tracks, facts, the view's side, and what a stream leaves behind."
-lede: "Hear the person while they speak and answer out loud as you go, on models you own. One stream, one address, one clock for everything said on it."
+description: "A live stream carries tracks, participants, positions on each track, a shared clock and one record of facts, for audio, screen, camera and future sensors alike. How a harness and a view meet one, and what it leaves behind."
+lede: "`live://` carries tracks, participants, positions on each track, a shared clock and one record of facts. Audio, screen, camera and future sensors travel on the same stream."
 ---
 
 <!--
@@ -17,7 +17,7 @@ Checked against source, 2026-12-20 (hdk 0616622: live 0.1.0, binding 0.6.0, ui 0
   lloyal-sdk  packages/agents/src/trace-types.ts    TraceVocabulary; emit.ts writeTrace, TraceBody
 -->
 
-A live stream is sound heard and spoken as it happens. A view, the app's window on desktop or a page on the web, opens one and sends the person's microphone on it. The harness hears what is said while it is being said, transcribed by the models it has bound, and speaks back through its speech model, each piece of sound sent the moment it is made. The research template's call is built on one; so is reading a brief aloud.
+It's what supports [two-way audio with the model](/two-way-audio) today. A view, the app's window on desktop or a page on the web, opens a stream and sends the person's microphone on it. The harness hears what is said while it is being said, transcribed by the models it has bound, and speaks back through its speech model, each piece of sound sent the moment it is made. The research template's call is built on one; so is reading a brief aloud.
 
 ## What becomes possible {#what-becomes-possible}
 
