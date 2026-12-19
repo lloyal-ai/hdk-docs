@@ -33,6 +33,7 @@ export const TABS = [
       { slug: 'settings', label: 'Settings' },
       { slug: 'models', label: 'Models' },
       { slug: 'services', label: 'Services' },
+      { slug: 'runtimes', label: 'Runtimes' },
       { slug: 'retrieval', label: 'Retrieval' },
       { slug: 'attachments', label: 'Attachments and documents' },
       { slug: 'interface', label: 'The interface' },
@@ -52,6 +53,17 @@ export const TABS = [
       { slug: 'video-configuration', label: 'Configuring video' },
       { slug: 'video-protocol', label: 'Video protocol reference' },
       { slug: 'video-verification', label: 'How video is verified' },
+    ],
+  },
+  {
+    id: 'live',
+    label: 'Live',
+    pages: [
+      { slug: 'live', label: 'Live' },
+      { slug: 'live-hearing', label: 'Hearing' },
+      { slug: 'live-speaking', label: 'Speaking' },
+      { slug: 'live-protocol', label: 'Live protocol reference' },
+      { slug: 'two-way-audio', label: 'Two-way audio with the model' },
     ],
   },
   {
