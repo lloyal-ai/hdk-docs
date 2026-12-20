@@ -52,7 +52,7 @@ In development the desktop and web apps open with the [dev pane](/traces#dev-pan
 
 The app you just made runs in three places, unchanged:
 
-- **A desktop app people download.** Its installer fetches the models on first launch; after that it works offline, with no account. [Ship a desktop app](/ship)
+- **An on-device AI desktop app people download.** Its installer fetches the models on first launch; after that it works offline, with no account. [Ship a desktop app](/ship)
 - **A web app for many users**, on one model on your own machine or GPU box, a session per visitor, no per-token bill. [Serve to many users](/serve)
 - **Your terminal**, for scripts and CI: `npm start -- --query "…"` answers one question and exits. [Where a harness runs](/where-a-harness-runs)
 
@@ -68,7 +68,7 @@ Each app carries its own README with recipes for its template.
 ## Use cases {#use-cases}
 
 <details class="use-case">
-<summary>An app people download</summary>
+<summary>An on-device AI app people download</summary>
 
 Its installer fetches the models on first launch; after that it works offline and needs no account. [Ship a desktop app](/ship)
 
