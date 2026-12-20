@@ -27,6 +27,27 @@ Start with a working TypeScript AI app whose agents research the web, read local
 Agents fork from what the model has already read, so the context they share is held once. Against LangGraph on llama-server with prefix caching, on the same Qwen3.5-4B and the same NVIDIA L40S, 128 agents working from one 8.8k-token context used 56.6% less GPU memory and 96.3% less attention memory, and both returned 256 of 256 correct answers. [The measurement record](https://github.com/lloyal-ai/lloyal-ai/blob/main/guides/benchmarks/agent-economics/README.md)
 :::
 
+## Quickstart {#quickstart}
+
+One command, and you have a working AI app on your desktop, in your browser and in your terminal:
+
+```sh label="Terminal"
+npx lloyal-ai new
+```
+
+Pick a name, the surfaces, a model and a template. Then:
+
+```sh label="Terminal"
+cd my-app
+npm run dev:desktop    # or npm run dev:web, or npm start for the terminal
+```
+
+On first launch your app installs its own models: it reads `harness.yml`, downloads every model it names, verifies each against its digest and opens. No API key. No account. No server. Node.js 24 and 10 GB of memory is all it takes ([System requirements](/system-requirements)).
+
+Every development run comes with the [dev pane](/traces#dev-pane): watch each agent think token by token, read the exact prompt it saw, see what every search let in and why, track memory and CPU live, and stop an agent, change a setting or wrap the run up as it goes.
+
+[Quickstart](/quickstart) goes step by step. [Build your first harness](/build-your-first-harness) takes you into the program and changes how it thinks.
+
 ## Quickstart for agents {#quickstart-for-agents}
 
 For coding agents building a consumer app on Lloyal: agents, models and a real interface, shipped on-device or to many users. Follow it in order.
@@ -76,27 +97,6 @@ LLOYAL_DEV=1 npm start -- --query "…"    # a real run on the real models, trac
 npx lloyal-ai ship --notarize    # a signed, notarized macOS app in release/
 npm run serve                    # one model, a session for every visitor
 ```
-
-## Quickstart {#quickstart}
-
-One command, and you have a working AI app on your desktop, in your browser and in your terminal:
-
-```sh label="Terminal"
-npx lloyal-ai new
-```
-
-Pick a name, the surfaces, a model and a template. Then:
-
-```sh label="Terminal"
-cd my-app
-npm run dev:desktop    # or npm run dev:web, or npm start for the terminal
-```
-
-On first launch your app installs its own models: it reads `harness.yml`, downloads every model it names, verifies each against its digest and opens. No API key. No account. No server. Node.js 24 and 10 GB of memory is all it takes ([System requirements](/system-requirements)).
-
-Every development run comes with the [dev pane](/traces#dev-pane): watch each agent think token by token, read the exact prompt it saw, see what every search let in and why, track memory and CPU live, and stop an agent, change a setting or wrap the run up as it goes.
-
-[Quickstart](/quickstart) goes step by step. [Build your first harness](/build-your-first-harness) takes you into the program and changes how it thinks.
 
 ## Models {#models}
 
