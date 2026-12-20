@@ -72,7 +72,7 @@ Every development run comes with the [dev pane](/traces#dev-pane): watch each ag
 Write it once. Ship it three ways.
 
 - **An on-device desktop app.** A signed, notarized macOS app that installs its own models on first launch and runs every one of them on your user's machine. [Ship your app](/ship)
-- **A web app for many users.** Load the model once on a laptop, an office appliance or a GPU box, and every visitor gets a session of their own. No per-token bill, ever. [Serve to many users](/serve)
+- **A web app for many users.** Load the model once on a laptop, an office appliance or a GPU box, and every visitor gets their own session: their own context, agents and memory, over one copy of the weights. No per-token bill, ever. [Serve to many users](/serve)
 - **Your terminal.** A full terminal UI, or one scripted question for CI. [Where a harness runs](/where-a-harness-runs)
 
 ## Templates {#templates}
@@ -96,21 +96,21 @@ Every agent is a process running on the model's live memory. Spawn one and it al
 <details class="use-case">
 <summary>On-device AI apps people download</summary>
 
-Reasoning, vision, hearing and speech, all running on your user's machine. No API key, no account, no per-token bill, and nothing on the inference path ever leaves the device. [Ship your app](/ship)
+Reasoning, vision, hearing and speech, all on your user's machine. A signed, notarized app that installs its own models on first launch, checks every byte against its digest, and needs nothing else installed. No API key, no account, no per-token bill, and nothing on the inference path ever leaves the device. [Ship your app](/ship)
 
 </details>
 
 <details class="use-case">
 <summary>Voice agents that talk while they think</summary>
 
-Free-flowing conversation through clause streaming. Your agent starts speaking while it is still writing, stops the instant you cut in, and remembers what you actually heard. Ask for something that needs research and sub-agents go and do it while you keep talking. Ears, voice and turn-taking all run on-device. [Two-way audio with the model](/two-way-audio) · [Live](/live)
+Free-flowing conversation through clause streaming. Your agent starts speaking a clause into its reply, stops the instant you cut in, and carries on from exactly what you heard without reading a word twice. Ask for something that needs research and sub-agents go and do it, in the same pool, while you keep talking. Ears, voice and turn-taking all run on-device. [Two-way audio with the model](/two-way-audio) · [Live](/live)
 
 </details>
 
 <details class="use-case">
 <summary>Deep research that cites its sources</summary>
 
-Agents fan out in parallel, a judge lets in only the passages that answer the question, and dead ends are pruned on judgement as the context fills. Every brief cites as it writes, and every brief becomes ground for the next. [Retrieval](/retrieval) · [Adaptive compute](/agent-policy-and-context-pressure)
+A fetched 40,000-token page never lands whole: the resident reranker scores every chunk in one batched pass and admits the source's own sentences within a budget, quotable and citable. When context runs tight, policy prunes whole lines of inquiry on judgement and hands their memory back to the rest, mid-run. The same code that fits a dozen agents into 32k on a laptop hands one agent a 57,000-word budget on two B200s. Every brief cites as it writes, and becomes ground for the next. [Retrieval](/retrieval) · [Adaptive compute](/agent-policy-and-context-pressure) · [Focal lens](/focal-lens)
 
 </details>
 
@@ -122,30 +122,30 @@ Drop in a clip and your agents watch it frame by frame and hear every word at th
 </details>
 
 <details class="use-case">
-<summary>A model that sees what your users attach</summary>
+<summary>Photos, PDFs and video your agents can see</summary>
 
-Photos, PDFs and video, dropped straight in. Each image is projected once and every agent sees it. Documents are searched and read, and a page goes in front of the model's eyes only when an agent asks to look, so you pay only for what your agents need to see. [Attachments and documents](/attachments)
+Your users drop them straight in. An image is projected once, before the agents fork, so ten agents cost one projection. A document waits on the shared memory at no cost, and a page becomes pixels in front of the model only when an agent decides it needs to look. The bytes live in a content-addressed store and never cross the wire to the model. [Attachments and documents](/attachments)
 
 </details>
 
 <details class="use-case">
 <summary>Answers in exactly the shape you asked for</summary>
 
-A number in range, one of a list, a whole object. The grammar makes anything else impossible to say, so there is nothing to parse. Classify many items against one option list for the price of one. [Typed Decisions from LLMs](/typed-decisions)
+A zod schema becomes a grammar, so the model cannot produce anything but your shape: no JSON to repair, no answer that wandered off, just the typed value. Classify many items against one option list for the price of one. [Typed Decisions from LLMs](/typed-decisions)
 
 </details>
 
 <details class="use-case">
 <summary>Specialist models in one line</summary>
 
-Add a reranker, vision, embeddings, transcription, turn detection or a voice with one block of `harness.yml`, and call it with one line of code. No endpoint, no client, no API key. [Services](/services) · [Runtimes](/runtimes)
+Add a reranker, vision, embeddings, transcription, turn detection or a voice with one block of `harness.yml`, and call it with one line of code. Each runs in your process on the engine built for it: llama.cpp, sherpa-onnx or ONNX Runtime. No endpoint, no client, no API key, no sidecar. [Services](/services) · [Runtimes](/runtimes)
 
 </details>
 
 <details class="use-case">
 <summary>Tools that reach into live inference</summary>
 
-Your tools see what the calling agent has read, fork its live state, and spawn agents that inherit all of it. Signed abilities plug in Wikipedia, the open web, your documents and whatever your users attach, one install each. [Tools](/tools) · [Abilities](/abilities)
+One tool call becomes a team that already knows what you know: the tool forks the caller's branch, and every agent it spawns inherits each source pulled and each dead end ruled out. Five agents read one corpus and never read the same page twice, because a tool can see what its caller has already read. Abilities load once onto the shared memory and every agent inherits them without encoding them again; signed abilities plug in Wikipedia, the open web, your documents and whatever your users attach. [Tools](/tools) · [Abilities](/abilities)
 
 </details>
 
@@ -159,7 +159,7 @@ Mark a tool protected and it runs only when the person using your app says so. T
 <details class="use-case">
 <summary>Every decision on the record</summary>
 
-Every prompt, token, tool call, refusal and recovery, recorded. Watch it live in the dev pane, or replay it from the trace afterwards. [Debug with traces](/traces)
+Every prompt exactly as the model saw it, every token, tool call, nudge, refusal and recovery, every branch created and pruned. Watch it live in the dev pane, or open the trace afterwards and go straight from a symptom to the event that explains it. [Debug with traces](/traces)
 
 </details>
 
