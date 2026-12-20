@@ -85,16 +85,16 @@ Each app carries a README with recipes for its template.
 ## What you can build {#what-you-can-build}
 
 <details class="use-case">
-<summary>On-device AI apps people download</summary>
+<summary>Agents that share model memory, inherit what it has read, and think at once</summary>
 
-The reasoning model, its vision, its ears and its voice all run on the user's machine: no API key, no account, no per-token bill, and nothing on the inference path leaves the device. [Ship your app](/ship)
+Every agent is a process over the model's live attention state. Spawn one and it starts holding everything its parent has read, images included, without reading a token of it again. Fork ten and they think at once, in one batch, sharing the memory they came from. Your TypeScript holds each one while it reasons: fork it, prune it, fast-forward its work into the conversation, or let policy cut whole lines of inquiry as the context fills. [Agents and orchestration](/agents) · [Continuous Context](/continuous-context)
 
 </details>
 
 <details class="use-case">
-<summary>A team of agents on one model</summary>
+<summary>On-device AI apps people download</summary>
 
-Every agent is a branch of the model's live attention state. It forks from what the model has already read, without copying it or reading it again, and one pool decodes every agent together. Spawn, fork, prune and fast-forward agents from ordinary TypeScript. [Agents and orchestration](/agents) · [Continuous Context](/continuous-context)
+The reasoning model, its vision, its ears and its voice all run on the user's machine: no API key, no account, no per-token bill, and nothing on the inference path leaves the device. [Ship your app](/ship)
 
 </details>
 
