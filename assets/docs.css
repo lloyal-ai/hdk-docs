@@ -408,6 +408,14 @@ html.drawer-open { overflow: hidden; }
 }
 .block-proof p:first-of-type strong { display: block; font-size: 21px; line-height: 1.25; letter-spacing: -.03em; font-weight: 550; }
 
+/* A use case: its name, opened to say what it is and where to read on. */
+.use-case { border-top: 1px solid var(--line-soft); }
+.use-case:last-of-type { border-bottom: 1px solid var(--line-soft); margin-bottom: 28px; }
+.use-case summary { padding: 12px 0; cursor: pointer; color: var(--ink); font-weight: 550; }
+.use-case summary::marker { color: var(--faint); }
+.use-case[open] summary { padding-bottom: 6px; }
+.use-case p { margin: 0 0 14px; }
+
 /* Figures. Terminal screenshots are dark already; diagrams drawn for a light page sit on a light plate. */
 .article figure { margin: 26px 0; }
 .flow-shot { border: 1px solid var(--line); background: #0a0d18; overflow: hidden; }

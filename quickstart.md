@@ -5,7 +5,7 @@ lede: "Three commands to an app with the model inside it. No API key, no Docker,
 ---
 
 <!--
-Checked against source, 2026-09-30:
+Checked against source, 2026-09-30; the models and templates again 2026-12-20 (lloyal-ai 1.23.0, rig 8.2.0):
   lloyal       src/commands/new.ts   USAGE: templates, --targets, --model, -y; interactive picker order
   lloyal       README.md             "An example: three commands to a living brief", "One program, three surfaces"
   lloyal       templates/*/package.json scripts: dev:desktop, dev:web, start
@@ -26,7 +26,7 @@ npm run dev:desktop
 
 The first command creates `my-app/`, installs its dependencies and prints how to run each surface. Leave out the name and the flags and it asks for them instead: name, surfaces, model, template. (Run from a script or CI, where there is no terminal, it skips the install — run `npm install` in the folder.)
 
-The first launch downloads and verifies the models the template names; `research` needs five — a 4B reasoning model, a reranker, a vision projector, and a transcription model with its audio projector. The app shows each download with its bytes, rate and time left. Every launch after that opens at once.
+The first launch downloads and verifies the models the template names. `basic` needs one, the 4B reasoning model (2.7 GB). `research` needs seven files (4.6 GB): the reasoning model and its vision projector, a reranker, and for calls a transcription model with its speech detector, a turn detector and a voice. The app shows each download with its bytes, rate and time left. Every launch after that opens at once.
 
 Then ask it something worth investigating.
 
@@ -35,7 +35,7 @@ Then ask it something worth investigating.
 | Template | Flag | What you get |
 |---|---|---|
 | Wiki | `--template basic` (the default) | A small Wikipedia research app: two agents and an article view. The smallest program to read and change. |
-| Deep research | `--template research` | A grounded multi-agent investigation: plan, parallel inquiries, a cited brief, a library that later briefs build on. |
+| Deep research | `--template research` | A grounded multi-agent investigation: plan, parallel inquiries, a cited brief, a library that later briefs build on. Press Call to talk with the agent while sub-agents research for you. |
 
 Each generated project carries its own README with recipes for that template.
 

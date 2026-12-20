@@ -1,60 +1,134 @@
 ---
-title: "Lloyal docs"
-description: "Lloyal is a TypeScript platform for AI apps with the model inside them — no API key, no Docker, no vector database. Create one with a single command, run it on a laptop, an office appliance or a GPU box, and ship it as an app people download."
-lede: "Build AI apps with the model inside them — no API key, no Docker, no vector database. Your code and the model run in one process, on a laptop, an office appliance or a GPU box."
+title: "Get started"
+description: "Lloyal is a TypeScript platform for AI apps with the model inside them: no API key, no Docker, no vector database. Create one with a single command, run it on a laptop, an office appliance or a GPU box, and ship it as an app people download or a web app for many users."
+lede: "Lloyal is a TypeScript platform for building AI apps with the model inside them. Create your first app with one command and start building."
 ---
 
-## Get started {#get-started}
+<!--
+Checked against source, 2026-12-20 (lloyal-ai 1.23.0 at 794c0e7; hdk rig 8.2.0):
+  lloyal-ai  src/commands/new.ts            USAGE (--template, -y); npm install runs only when stdout is a terminal
+  lloyal-ai  templates/*/package.json       start, dev:desktop and dev:web (both with LLOYAL_DEV=1), test
+  lloyal-ai  templates/*/harness.yml        basic binds the reasoning model; research adds vision, a reranker and the call's three models
+  lloyal-sdk packages/rig/src/boot.ts       --query: one question to a settled report, then exit, when no terminal is attached
+  lloyal-sdk packages/rig/src/models.ts     the files and digests; sizes are the files' own, since the catalog's sizeBytes rounds:
+                                            qwen3.5-4b 2.74 GB, research's seven files 4.63 GB
+-->
+
+**Using a coding agent?** Point it at [llms.txt](/llms.txt): every page here is listed in it, and each is also published as Markdown. Every app you create carries an `AGENTS.md` with the rules a coding agent needs before it edits your code.
+
+## Quickstart for agents {#quickstart-for-agents}
+
+Each step runs without a terminal attached, so an agent can follow it as written:
+
+```sh label="Terminal"
+npx lloyal-ai new my-app -y       # the basic template, every surface, the default model
+cd my-app
+npm install                       # skipped by `new` when no terminal is attached
+npm test                          # the harness's invariants, no model needed
+npm start -- --query "Who designed the first programmable computer?"
+```
+
+The last line runs one question to a finished, cited report, then exits with the run's outcome. The first run downloads and verifies the model, 2.7 GB, before it answers. Then read `AGENTS.md`, and change the program in `src/harness/`.
+
+## Quickstart {#quickstart}
 
 ```sh label="Terminal"
 npx lloyal-ai new
 ```
 
-One command creates a working app: a desktop window, a browser app and a terminal, all running the same program over a model that is downloaded and verified on its first run. The program — which agents exist, what they read, when they are done — is ordinary TypeScript in `src/harness/`, and it is yours to change.
+It asks for a name, the surfaces you want, a model and a template, then creates the app and installs it. Run it:
 
-- **[Quickstart](/quickstart)** — three commands to a running app.
-- **[System requirements](/system-requirements)** — what your machine needs. New to the terminal? It has a three-step Node.js install.
-- **[Build your first harness](/build-your-first-harness)** — find the program inside the project and change how it thinks.
+```sh label="Terminal"
+cd my-app
+npm run dev:desktop    # or npm run dev:web, or npm start for the terminal
+```
 
-## What you can build {#what-you-can-build}
+You need Node.js 24 or newer and about 10 GB of memory ([System requirements](/system-requirements)). No API key: the first launch downloads and verifies the models the template names and shows each download's progress. Every launch after that opens at once.
 
-| | |
-|---|---|
-| **An app people download** — the model built in, working offline, no account. | [Ship a desktop app](/ship) |
-| **AI inside your product for many users** — one model on your own machine or GPU box, a session per user, no per-token bill. | [Serve to many users](/serve) |
-| **Research you can hand someone** — agents that read in parallel from one shared context and settle on a cited answer. | The `research` template · [Agents and orchestration](/agents) |
-| **Classification and extraction** — a label, a number, a choice from a list, from the model you already have, with nothing to parse. | [Typed Decisions from LLMs](/typed-decisions) |
-| **Reasoning with specialists beside it** — a judge that ranks what agents read, vision, embeddings, named in one line each. | [Services](/services) · [Retrieval](/retrieval) |
-| **Tools that work inside live inference** — tools that know what the calling agent has read, and can start agents that inherit it. | [Tools](/tools) |
-| **Answers from your documents** — PDFs and images attached by a reader, searched and shown to the model only where it needs them. | [Attachments and documents](/attachments) |
+In development the desktop and web apps open with the [dev pane](/traces#dev-pane) beside them: every agent's timeline on the shared context, what each retrieval admitted and why, and every setting with where it came from.
 
-## Find your way {#find-your-way}
+[Quickstart](/quickstart) has each step in detail, and [Build your first harness](/build-your-first-harness) finds the program inside the project and changes how it thinks.
 
-| You want to | Start here |
-|---|---|
-| Run several agents over shared context | [Agents and orchestration](/agents) |
-| Give agents an action, or your own data | [Tools](/tools) |
-| Refuse a call, retry a failure, require evidence before an answer | [Tool hooks and guards](/tool-hooks) |
-| Limit turns, time and context — and wrap up early | [Agent policy](/agent-policy) |
-| Let an agent act only with a person's approval | [Human approval](/human-approval) |
-| Change what the model is told | [Prompts](/prompts) |
-| Change or bring your own model | [Models](/models) |
-| Add a setting a user can change live | [Settings](/settings) |
-| Build the screen around it | [The interface](/interface) |
-| Test it without a model | [Testing](/testing) |
-| See what the agents did | [Debug with traces](/traces) |
-| Fix an error | [Troubleshooting](/troubleshooting) |
-| Package a capability for any harness | [Abilities](/abilities) |
-| Look up a command or a setting | [CLI](/cli) · [harness.yml](/harness-yml) |
+## Ship it {#ship-it}
 
-## How it works {#how-it-works}
+The app you just made runs in three places, unchanged:
 
-Lloyal programs are built on [Effection](https://frontside.com/effection), Frontside's structured concurrency library: whatever a piece of work starts is finished or cleaned up when that work ends. If you write async/await, **[Structured concurrency](/structured-concurrency)** is the translation, on one page.
+- **A desktop app people download**, with the model built in, working offline, no account. [Ship a desktop app](/ship)
+- **A web app for many users**, on one model on your own machine or GPU box, a session per visitor, no per-token bill. [Serve to many users](/serve)
+- **Your terminal**, for scripts and CI: `npm start -- --query "…"` answers one question and exits. [Where a harness runs](/where-a-harness-runs)
 
-Every agent is a branch of the model's live state — it forks from what the model has already read, rather than re-sending it — and the pool advances all of them together over one model. Why that changes what an application can do is **[Continuous Context](/continuous-context)**; how it is programmed is **[Thinking in Lloyal](/thinking-in-lloyal)**.
+## Templates {#templates}
 
-## For your coding agent {#for-coding-agents}
+| Template | Flag | What you get | First download |
+|---|---|---|---|
+| Wiki | `--template basic` (the default) | A small Wikipedia research app: two agents and an article view. The smallest program to read and change. | 2.7 GB |
+| Deep research | `--template research` | Grounded multi-agent research: a plan, parallel inquiries, a cited brief, and a library later briefs build on. Press Call to talk with the agent while sub-agents research for you. | 4.6 GB |
 
-Every page here is also Markdown — add `.md` to its URL — and [/llms.txt](/llms.txt) lists them all. Every scaffolded project carries an `AGENTS.md`: the rules and the map a coding agent needs before it edits the code.
+Each app carries its own README with recipes for its template.
+
+## Use cases {#use-cases}
+
+<details class="use-case">
+<summary>An app people download</summary>
+
+The model is built in, so it works offline and needs no account. [Ship a desktop app](/ship)
+
+</details>
+
+<details class="use-case">
+<summary>AI inside your product for many users</summary>
+
+One model on your own machine or GPU box, a session per user, no per-token bill. [Serve to many users](/serve)
+
+</details>
+
+<details class="use-case">
+<summary>Talk with the model</summary>
+
+Free-flowing conversation through clause streaming: it starts answering while it is still writing, stops the moment you cut in, and hands research to sub-agents while you keep talking. [Two-way audio with the model](/two-way-audio) · [Live](/live)
+
+</details>
+
+<details class="use-case">
+<summary>Research you can hand someone</summary>
+
+Agents that read in parallel from one shared context and settle on a cited answer. The `research` template · [Agents and orchestration](/agents)
+
+</details>
+
+<details class="use-case">
+<summary>Find a moment in a video</summary>
+
+Find a moment by what was seen, said or heard, and hand the model that moment. [Video](/video)
+
+</details>
+
+<details class="use-case">
+<summary>Answers from your documents</summary>
+
+PDFs and images attached by a reader, searched and shown to the model only where it needs them. [Attachments and documents](/attachments)
+
+</details>
+
+<details class="use-case">
+<summary>Classification and extraction</summary>
+
+A label, a number or a choice from a list, from the model you already have, with nothing to parse. [Typed Decisions from LLMs](/typed-decisions)
+
+</details>
+
+<details class="use-case">
+<summary>Reasoning with specialists beside it</summary>
+
+A judge that ranks what agents read, vision, embeddings, transcription and a voice, each named in one line. [Services](/services) · [Retrieval](/retrieval)
+
+</details>
+
+<details class="use-case">
+<summary>Tools that work inside live inference</summary>
+
+Tools that know what the calling agent has read, and can start agents that inherit it. [Tools](/tools)
+
+</details>
 
 Lloyal is the platform for [Vertical Inference](https://verticalinference.lloyal.ai/).
