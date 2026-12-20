@@ -210,7 +210,7 @@ Add ranking, vision, embeddings, transcription, turn detection or a voice with o
 <details class="use-case">
 <summary>Tools that know what the agent has read</summary>
 
-One tool call becomes a team that already knows what you know: the tool forks the calling agent, and every agent it spawns inherits each source pulled and each dead end ruled out. Five agents read one corpus and never read the same page twice, because a tool can see what its caller has already read. Abilities load once and every agent inherits them. Signed, verified abilities plug in Wikipedia, the open web, your documents and whatever your users attach, one install each. [Tools](/tools) · [Abilities](/abilities)
+One tool call becomes a team that already knows what you know: the tool forks the calling agent, and every agent it spawns inherits each source pulled and each dead end ruled out. Five agents read one corpus and none of them reads the same page twice: a tool sees what its caller has already read, and a search a sibling already ran comes back as a note instead of a second bill. Abilities load once and every agent inherits them. Signed, verified abilities plug in Wikipedia, the open web, your documents and whatever your users attach, one install each. [Tools](/tools) · [Abilities](/abilities)
 
 </details>
 
