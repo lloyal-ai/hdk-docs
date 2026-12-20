@@ -115,9 +115,9 @@ Agents fan out in parallel, a judge lets in only the passages that answer the qu
 </details>
 
 <details class="use-case">
-<summary>A model that watches video</summary>
+<summary>Video your agents watch, hear and search in any language</summary>
 
-Frame fusion: half the tokens per second of video. Your model watches a clip frame by frame with the soundtrack alongside, and cites the exact moment. Build search that finds any moment by what was seen, said or heard, in any language. [Video](/video)
+Drop in a clip and your agents watch it frame by frame and hear every word at the moment it was spoken. Ten agents asking about one clip pay for it once. Frame fusion halves the tokens per second of video, and the cost is known before a single frame is read. Ask in English and find the moment someone said it in Hindi, from the sound alone. In half an hour of dash-cam footage, describe the scene, find the one frame where the number plate is legible, and read the plate. A citation names the second the model saw, and the player opens right there. The browser decodes the video, so there is no ffmpeg anywhere. [Video](/video)
 
 </details>
 
