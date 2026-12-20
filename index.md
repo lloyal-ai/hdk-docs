@@ -23,7 +23,7 @@ Checked against source, 2026-12-20 (lloyal-ai 1.23.0 at 794c0e7; hdk rig 8.2.0):
 Start with a working TypeScript AI app whose agents research the web, read local files, understand documents and compose specialist models. Inference runs on the device, with no API keys and no setup for your users. Make it yours, and ship it to desktop, web or terminal in minutes.
 
 ::: proof Measured
-**128 agents on one GPU, with 56.6% less memory.**
+**Serving 128 agents on one GPU, with 56.6% less memory than LangGraph.**
 Agents fork from what the model has already read, so the context they share is held once. Against LangGraph on llama-server with prefix caching, on the same Qwen3.5-4B and the same NVIDIA L40S, 128 agents working from one 8.8k-token context used 56.6% less GPU memory and 96.3% less attention memory, and both returned 256 of 256 correct answers. [The measurement record](https://github.com/lloyal-ai/lloyal-ai/blob/main/guides/benchmarks/agent-economics/README.md)
 :::
 
