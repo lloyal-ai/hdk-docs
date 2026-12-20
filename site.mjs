@@ -13,7 +13,7 @@ export const TABS = [
     id: 'start',
     label: 'Start',
     pages: [
-      { slug: 'index', label: 'Overview' },
+      { slug: 'index', label: 'Get started' },
       { slug: 'quickstart', label: 'Quickstart' },
       { slug: 'system-requirements', label: 'System requirements' },
       { slug: 'build-your-first-harness', label: 'Build your first harness' },
