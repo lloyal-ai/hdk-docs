@@ -15,7 +15,8 @@ Checked against source, 2026-12-20 (lloyal-ai 1.23.0 at 794c0e7; hdk rig 8.2.0):
   lloyal-ai  templates/research/README.md   living briefs, the plan as the outline, the library, Call, the dev pane's contents
   lloyal-sdk packages/rig/src/boot.ts       --query: one question to a settled report, then exit, when no terminal is attached
   hdk-docs   ship.md#the-first-launch       models are not packed with the app: the installer reads harness.yml and fetches each, digest-verified
-  The run shown: `npm start -- --query` on a fresh basic app from lloyal-ai@1.23.0, Qwen3.5-4B, M2 Pro, 2026-12-20, exit 0.
+  lloyal-ai  templates/research/AGENTS.md    the contract a coding agent reads first; what proves what
+  hdk-docs   cli.md, traces.md              install, models:use, ability:new, ship --notarize; the trace in reports/ under LLOYAL_DEV=1
   Each entry states what its own page, or the READMEs above, show the platform does.
 -->
 
@@ -26,35 +27,55 @@ Start with a working TypeScript AI app whose agents research the web, read local
 Agents fork from what the model has already read, so the context they share is held once. Against LangGraph on llama-server with prefix caching, on the same Qwen3.5-4B and the same NVIDIA L40S, 128 agents working from one 8.8k-token context used 56.6% less GPU memory and 96.3% less attention memory, and both returned 256 of 256 correct answers. [The measurement record](https://github.com/lloyal-ai/lloyal-ai/blob/main/guides/benchmarks/agent-economics/README.md)
 :::
 
-**Building with a coding agent?** Hand it [llms.txt](/llms.txt) and it has the whole platform: every page, in Markdown. Every app you create ships with an `AGENTS.md` that teaches your agent the codebase before it writes a line.
-
 ## Quickstart for agents {#quickstart-for-agents}
 
-Five commands from nothing to agents answering with citations. Nothing asks for input, so your coding agent runs them as written:
+For coding agents building a consumer app on Lloyal: agents, models and a real interface, shipped on-device or to many users. Follow it in order.
+
+**1. Start from the full stack.** The `research` template has multi-agent research, attachments, video, a library and voice calls, on desktop, web and terminal. Start there, and remove what the product does not need.
 
 ```sh label="Terminal"
-npx lloyal-ai new my-app -y       # the basic template, every surface, the default model
+npx lloyal-ai new my-app --template research -y
 cd my-app
-npm install                       # skipped by `new` when no terminal is attached
-npm test                          # the whole harness on a scripted model
-npm start -- --query "Who designed the first programmable computer?"
+npm install                  # skipped by `new` when no terminal is attached
 ```
 
-The last line installs the model, boots the app headless, sends agents through Wikipedia and comes back with a cited answer:
+**2. Read the contract before the first edit.** `AGENTS.md` is it: the six questions to ask of any change, the invariants, the existing construct to reach for, and what proves what. Re-read it after every context compaction. The README is the code map, and [llms.txt](/llms.txt) indexes every page of these docs, each one in Markdown.
 
-```text label="Output"
-## Charles Babbage designed the first programmable computer concept through his
-Analytical Engine, though the machine was never fully constructed during his
-lifetime.
+**3. Know where each thing lives.**
 
-## What the sources establish
+| To change | Edit |
+|---|---|
+| The models and services | `harness.yml` |
+| The sources, and how the app is wired | `src/app.ts` |
+| The program: agents, orchestration, policy, calls | `src/harness/` |
+| Every word the model is told | `src/harness/prompts/*.eta` |
+| A setting users can change | `src/config.ts` |
+| What the interface can ask and is told | `src/protocol.ts` |
+| The interface, over one fold | `src/ui/` |
+| The laws the app keeps | `test/invariants/` |
 
-The Wikipedia articles consistently credit Charles Babbage (1791–1871) with
-originating the concept of a digital programmable computer. As stated in the
-[Charles Babbage](https://en.wikipedia.org/wiki/Charles_Babbage) article: …
+**4. Extend with what exists.** A second model is one block under `model:` in `harness.yml`, read in code with `yield* service(name)`.
+
+```sh label="Terminal"
+npx lloyal-ai install <publisher>/<name>    # a signed ability: a new source or skill
+npx lloyal-ai models:use <id>               # another model from the catalog
+npx lloyal-ai ability:new                   # an ability of your own
 ```
 
-Now point your agent at `src/harness/` and build.
+**5. Prove every change.** `npm test` runs the real harness on a scripted model and proves the wiring, the laws and the shape of every prompt; add the law you are promising. Only a real run proves what the model does, so read its trace in `reports/` before you explain a behaviour. The first real run downloads and verifies the models.
+
+```sh label="Terminal"
+npm run typecheck
+npm test
+LLOYAL_DEV=1 npm start -- --query "…"    # a real run on the real models, traced
+```
+
+**6. Ship it.**
+
+```sh label="Terminal"
+npx lloyal-ai ship --notarize    # a signed, notarized macOS app in release/
+npm run serve                    # one model, a session for every visitor
+```
 
 ## Quickstart {#quickstart}
 
